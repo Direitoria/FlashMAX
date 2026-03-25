@@ -494,7 +494,7 @@
 //  SUPABASE CONFIG
 //  → Substitua com suas credenciais do projeto
 // ══════════════════════════════════════════
-const SUPABASE_URL  = 'https://kaznrnanqhmxuxncbbxd.supabase.co';       // ex: https://xyzxyz.supabase.co
+const SUPABASE_URL  = 'https://kaznrnanqhmxuxncbbxd.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imthem5ybmFucWhteHV4bmNiYnhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0NzA3NzYsImV4cCI6MjA5MDA0Njc3Nn0.tvOYGylgvUSMV1KiPHl7-IJQuh4aDuNabM_Mf3rnujU';  // ex: eyJhbGci...
 
 const supabaseReady = SUPABASE_URL !== 'COLE_SUA_URL_AQUI';
@@ -523,7 +523,7 @@ let cardFlipped = false, studyMode = 'deck';
 // ══════════════════════════════════════════
 async function init(){
   if(!supabaseReady){
-    document.getElementById('setup-notice').style.display='block';
+    document.getElementById('setup-notice').style.display='none';
     const saved = LOCAL.get('flashmax_demo_data',{folders:{},cards:{}});
     localData = saved;
     currentUser = { id:'demo', name:'Demo', email:'demo@flashmax.app' };
