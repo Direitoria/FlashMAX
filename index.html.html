@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlashMAX</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg:#0d0d0f; --surface:#16161a; --surface2:#1e1e24; --border:#2a2a35;
+    --accent:#f5c842; --green:#3ddc84; --red:#ff4757;
+    --text:#f0f0f5; --muted:#7a7a90; --card-bg:#1a1a22;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+  h1,h2,h3{font-family:'Syne',sans-serif}
+
+  .screen{display:none;min-height:100vh;flex-direction:column}
+  .screen.active{display:flex}
+
+  /* ── LOADING ── */
+  #screen-loading{align-items:center;justify-content:center;background:var(--bg)}
+  .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── AUTH ── */
+  #screen-auth{align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 20%,#1a1400,#0d0d0f 60%)}
+  .auth-box{width:100%;max-width:380px;padding:0 24px}
+  .logo{font-family:'Syne',sans-serif;font-size:2.8rem;font-weight:800;letter-spacing:-2px;margin-bottom:8px}
+  .logo span{color:var(--accent)}
+  .tagline{color:var(--muted);font-size:.9rem;margin-bottom:40px}
+  .btn-google{width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;transition:.2s;margin-bottom:20px}
+  .btn-google:hover{border-color:var(--accent);background:var(--surface2)}
+  .divider{display:flex;align-items:center;gap:12px;margin-bottom:20px;color:var(--muted);font-size:.8rem}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+  .auth-tabs{display:flex;margin-bottom:20px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .auth-tab{flex:1;padding:10px;text-align:center;cursor:pointer;font-family:'Syne',sans-serif;font-size:.85rem;font-weight:600;color:var(--muted);background:transparent;border:none;transition:.2s}
+  .auth-tab.active{background:var(--accent);color:#000}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:.75rem;font-weight:500;color:var(--muted);margin-bottom:5px;letter-spacing:.05em;text-transform:uppercase}
+  .field input{width:100%;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none;transition:.2s}
+  .field input:focus{border-color:var(--accent)}
+  .btn{width:100%;padding:14px;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;cursor:pointer;transition:.15s}
+  .btn-primary{background:var(--accent);color:#000}
+  .btn-primary:hover{background:#ffd657}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+  .btn-ghost:hover{border-color:var(--text);color:var(--text)}
+  .auth-error{color:var(--red);font-size:.82rem;margin-bottom:10px;display:none}
+  .auth-msg{color:var(--green);font-size:.82rem;margin-bottom:10px;display:none}
+
+  /* ── HOME ── */
+  #screen-home{background:var(--bg)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 20px 0}
+  .topbar-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;letter-spacing:-1px}
+  .topbar-logo span{color:var(--accent)}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#000;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;overflow:hidden;flex-shrink:0}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .home-greeting{padding:24px 20px 16px}
+  .home-greeting h2{font-size:1.6rem;font-weight:800;letter-spacing:-1px}
+  .home-greeting p{color:var(--muted);font-size:.9rem;margin-top:4px}
+  .stats-strip{display:flex;gap:12px;padding:0 20px 20px;overflow-x:auto;scrollbar-width:none}
+  .stats-strip::-webkit-scrollbar{display:none}
+  .stat-pill{flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 18px}
+  .stat-pill .val{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700}
+  .stat-pill .lbl{font-size:.72rem;color:var(--muted);margin-top:2px}
+  .stat-pill.green .val{color:var(--green)}
+  .stat-pill.yellow .val{color:var(--accent)}
+  .stat-pill.red .val{color:var(--red)}
+  .due-banner{margin:0 20px 20px;background:linear-gradient(135deg,#1a1400,#1e1a00);border:1px solid #3a3200;border-radius:14px;padding:16px 18px}
+  .due-banner h3{font-size:1rem;font-weight:700;color:var(--accent)}
+  .due-banner p{font-size:.84rem;color:var(--muted);margin-top:4px}
+  .due-banner .due-count{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--accent)}
+  .section-header{display:flex;align-items:center;justify-content:space-between;padding:0 20px 12px}
+  .section-header h3{font-size:1rem;font-weight:700}
+  .section-header button{background:none;border:none;color:var(--accent);font-family:'DM Sans',sans-serif;font-size:.85rem;cursor:pointer}
+  .folders-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 20px 20px}
+  .folder-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;transition:.2s;position:relative;overflow:hidden}
+  .folder-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .folder-card .folder-icon{font-size:1.5rem;margin-bottom:8px}
+  .folder-card .folder-name{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700}
+  .folder-card .folder-meta{font-size:.75rem;color:var(--muted);margin-top:4px}
+  .folder-card .folder-bar{position:absolute;bottom:0;left:0;height:3px;background:var(--accent);border-radius:0 3px 3px 0}
+  .add-folder{background:transparent;border:1px dashed var(--border);border-radius:14px;padding:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:.85rem;transition:.2s}
+  .add-folder:hover{border-color:var(--accent);color:var(--accent)}
+  .bottom-nav{margin-top:auto;display:flex;border-top:1px solid var(--border);background:var(--surface)}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;cursor:pointer;color:var(--muted);font-size:.65rem;transition:.15s}
+  .nav-item svg{width:22px;height:22px}
+  .nav-item.active{color:var(--accent)}
+
+  /* ── FOLDER / DECK ── */
+  #screen-folder,#screen-deck{background:var(--bg)}
+  .back-header{display:flex;align-items:center;gap:12px;padding:20px}
+  .back-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+  .back-header h2{font-size:1.3rem;font-weight:800;letter-spacing:-.5px;flex:1}
+  .deck-list{padding:0 20px;display:flex;flex-direction:column;gap:10px}
+  .deck-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:.2s}
+  .deck-item:hover{border-color:var(--accent)}
+  .deck-icon{width:40px;height:40px;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+  .deck-info{flex:1;min-width:0}
+  .deck-name{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .deck-meta{font-size:.75rem;color:var(--muted);margin-top:2px}
+  .deck-due{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:var(--accent);flex-shrink:0}
+
+  /* ── STUDY ── */
+  #screen-study{background:var(--bg);overflow:hidden}
+  .study-header{padding:20px;display:flex;align-items:center;gap:12px}
+  .study-title{flex:1;font-size:1rem;font-weight:700}
+  .study-progress-wrap{padding:0 20px 16px}
+  .progress-bar{height:4px;background:var(--surface2);border-radius:4px;overflow:hidden}
+  .progress-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .3s}
+  .progress-label{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:6px}
+  .card-arena{flex:1;display:flex;align-items:center;justify-content:center;padding:0 24px;position:relative;overflow:hidden}
+  .flashcard{width:100%;max-width:380px;aspect-ratio:3/2;position:relative;cursor:pointer;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,0,.2,1)}
+  .flashcard.flipped{transform:rotateY(180deg)}
+  .flashcard.dragging{transition:none}
+  .card-face{position:absolute;inset:0;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .card-front{background:var(--card-bg);border:1px solid var(--border)}
+  .card-back{background:linear-gradient(135deg,#1a1a00,#1e1e10);border:1px solid #3a3a20;transform:rotateY(180deg)}
+  .card-label{font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+  .card-text{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;text-align:center;line-height:1.4}
+  .card-hint{font-size:.8rem;color:var(--muted);margin-top:12px}
+  .card-back .card-text{color:var(--accent)}
+  .swipe-left-ind,.swipe-right-ind{position:absolute;top:50%;transform:translateY(-50%);width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;opacity:0;transition:opacity .15s;pointer-events:none}
+  .swipe-left-ind{left:10px;background:rgba(255,71,87,.2);border:2px solid var(--red)}
+  .swipe-right-ind{right:10px;background:rgba(61,220,132,.2);border:2px solid var(--green)}
+  .swipe-actions{padding:20px 24px;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .swipe-hint{font-size:.82rem;color:var(--muted)}
+  .action-btns{display:flex;gap:20px}
+  .action-btn{width:64px;height:64px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.6rem;transition:.15s}
+  .action-btn.wrong{background:rgba(255,71,87,.15);border:2px solid var(--red)}
+  .action-btn.right{background:rgba(61,220,132,.15);border:2px solid var(--green)}
+  .action-btn:hover{transform:scale(1.1)}
+  .done-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center}
+  .done-emoji{font-size:4rem;margin-bottom:16px}
+  .done-wrap h2{font-size:2rem;font-weight:800;letter-spacing:-1px}
+  .done-wrap p{color:var(--muted);margin:8px 0 32px}
+  .done-stats{display:flex;gap:24px;margin-bottom:32px}
+  .done-stat .v{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800}
+  .done-stat .l{font-size:.75rem;color:var(--muted)}
+  .done-stat.g .v{color:var(--green)}
+  .done-stat.r .v{color:var(--red)}
+
+  /* ── STATS ── */
+  #screen-stats{background:var(--bg)}
+  .stats-list{padding:0 20px;display:flex;flex-direction:column;gap:10px}
+  .stat-row{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+  .stat-row .s-name{font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem}
+  .stat-row .s-sub{font-size:.75rem;color:var(--muted);margin-top:3px}
+  .mini-bar-wrap{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .mini-bar{flex:1;height:6px;background:var(--surface2);border-radius:4px;overflow:hidden}
+  .mini-bar-fill{height:100%;border-radius:4px;background:var(--green)}
+  .mini-bar-pct{font-size:.72rem;color:var(--muted);width:32px;text-align:right}
+
+  /* ── MODALS ── */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:100;display:none;align-items:flex-end;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:480px;padding:24px;max-height:90vh;overflow-y:auto}
+  .modal-handle{width:40px;height:4px;background:var(--border);border-radius:4px;margin:0 auto 20px}
+  .modal h3{font-size:1.2rem;font-weight:800;margin-bottom:20px}
+  .modal .field input,.modal .field select,.modal .field textarea{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'DM Sans',sans-serif}
+  .modal .field select option{background:var(--surface2)}
+  .modal .field textarea{width:100%;padding:12px 16px;border-radius:10px;min-height:80px;resize:vertical;outline:none;font-size:.92rem}
+  .modal .field textarea:focus{border-color:var(--accent)}
+  .modal-btns{display:flex;gap:10px;margin-top:20px}
+  .modal-btns .btn{flex:1}
+  .import-hint{font-size:.78rem;color:var(--muted);margin-bottom:12px;line-height:1.5}
+  .import-hint code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:.75rem}
+
+  /* ── TOAST ── */
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:.88rem;z-index:999;transition:transform .3s;white-space:nowrap}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  /* ── SETUP BANNER ── */
+  .setup-banner{background:#1a0a00;border:1px solid #5a2000;border-radius:12px;padding:14px 16px;margin:0 20px 20px;font-size:.82rem;line-height:1.6}
+  .setup-banner strong{color:var(--accent)}
+  .setup-banner code{background:#2a1000;padding:2px 6px;border-radius:4px;font-size:.78rem;color:#ffa060}
+</style>
+</head>
+<body>
+
+<!-- ══ LOADING ══ -->
+<div id="screen-loading" class="screen active">
+  <div class="spinner"></div>
+</div>
+
+<!-- ══ AUTH ══ -->
+<div id="screen-auth" class="screen">
+  <div class="auth-box">
+    <div class="logo">Flash<span>MAX</span></div>
+    <p class="tagline">Estude com inteligência. Repita com propósito.</p>
+
+    <button class="btn-google" onclick="loginGoogle()">
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Entrar com Google
+    </button>
+
+    <div class="divider">ou use e-mail</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Entrar</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Criar conta</button>
+    </div>
+
+    <p class="auth-error" id="auth-error"></p>
+    <p class="auth-msg" id="auth-msg"></p>
+
+    <div id="auth-login">
+      <div class="field"><label>E-mail</label><input type="email" id="login-email" placeholder="seu@email.com"></div>
+      <div class="field"><label>Senha</label><input type="password" id="login-pass" placeholder="••••••••"></div>
+      <button class="btn btn-primary" onclick="loginEmail()">Entrar</button>
+    </div>
+    <div id="auth-register" style="display:none">
+      <div class="field"><label>Nome</label><input type="text" id="reg-name" placeholder="Seu nome"></div>
+      <div class="field"><label>E-mail</label><input type="email" id="reg-email" placeholder="seu@email.com"></div>
+      <div class="field"><label>Senha</label><input type="password" id="reg-pass" placeholder="mínimo 6 caracteres"></div>
+      <button class="btn btn-primary" onclick="registerEmail()">Criar conta</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HOME ══ -->
+<div id="screen-home" class="screen">
+  <div class="topbar">
+    <div class="topbar-logo">Flash<span>MAX</span></div>
+    <div class="avatar" id="user-avatar" onclick="doLogout()">U</div>
+  </div>
+  <div class="home-greeting">
+    <h2 id="home-greeting-text">Olá! 👋</h2>
+    <p>Pronto para estudar hoje?</p>
+  </div>
+
+  <div id="setup-notice" style="display:none">
+    <div class="setup-banner">
+      <strong>⚙️ Configure o Supabase para ativar a nuvem</strong><br>
+      Edite o arquivo <code>config.js</code> com sua URL e chave do projeto.<br>
+      <a href="https://supabase.com/dashboard" target="_blank" style="color:var(--accent)">→ Acessar dashboard Supabase</a>
+    </div>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat-pill yellow"><div class="val" id="stat-total">0</div><div class="lbl">Cards totais</div></div>
+    <div class="stat-pill green"><div class="val" id="stat-acertos">0%</div><div class="lbl">Taxa de acerto</div></div>
+    <div class="stat-pill red"><div class="val" id="stat-due">0</div><div class="lbl">Para revisar hoje</div></div>
+  </div>
+
+  <div class="due-banner" id="due-banner">
+    <h3>📅 Revisão do dia</h3>
+    <div class="due-count" id="due-count-banner">0</div>
+    <p>cards aguardando revisão agora</p>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-primary" style="flex:1;padding:10px;font-size:.85rem" onclick="studyDueAll()">▶ Revisar tudo</button>
+      <button class="btn btn-ghost" style="flex:1;padding:10px;font-size:.85rem" onclick="openStudyByFolder()">📁 Por matéria</button>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <h3>Suas pastas</h3>
+    <button onclick="openModal('modal-folder')">+ Nova pasta</button>
+  </div>
+  <div class="folders-grid" id="folders-grid"></div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="showScreen('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Início
+    </div>
+    <div class="nav-item" onclick="showScreen('stats')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Estatísticas
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOLDER ══ -->
+<div id="screen-folder" class="screen">
+  <div class="back-header">
+    <div class="back-btn" onclick="showScreen('home')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    </div>
+    <h2 id="folder-title">Pasta</h2>
+    <button class="btn btn-ghost" style="width:auto;padding:8px 14px;font-size:.8rem" onclick="openModal('modal-deck')">+ Deck</button>
+  </div>
+  <div class="deck-list" id="deck-list"></div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="showScreen('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Início
+    </div>
+    <div class="nav-item" onclick="showScreen('stats')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Estatísticas
+    </div>
+  </div>
+</div>
+
+<!-- ══ DECK ══ -->
+<div id="screen-deck" class="screen">
+  <div class="back-header">
+    <div class="back-btn" id="deck-back-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    </div>
+    <h2 id="deck-title">Deck</h2>
+    <button class="btn btn-ghost" style="width:auto;padding:8px 14px;font-size:.8rem" onclick="openModal('modal-card')">+ Card</button>
+  </div>
+  <div style="padding:0 20px 12px;display:flex;gap:8px">
+    <button class="btn btn-primary" style="flex:1;padding:12px" onclick="startStudy()">▶ Estudar</button>
+    <button class="btn btn-ghost" style="width:auto;padding:12px 14px" onclick="openModal('modal-import')">↑ Importar</button>
+    <button class="btn btn-ghost" style="width:auto;padding:12px 14px;border-color:#7c3aed;color:#a78bfa" onclick="openAiModal()">✨ IA</button>
+  </div>
+  <div class="deck-list" id="card-list"></div>
+</div>
+
+<!-- ══ STUDY ══ -->
+<div id="screen-study" class="screen">
+  <div class="study-header">
+    <div class="back-btn" onclick="exitStudy()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    </div>
+    <div class="study-title" id="study-title">Estudando</div>
+    <div style="font-size:.8rem;color:var(--muted)" id="study-counter">0/0</div>
+  </div>
+  <div class="study-progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="study-progress-fill" style="width:0%"></div></div>
+    <div class="progress-label">
+      <span id="study-prog-label">0 de 0</span>
+      <span id="study-acc-label" style="color:var(--green)"></span>
+    </div>
+  </div>
+  <div class="card-arena" id="card-arena">
+    <div class="swipe-left-ind" id="swipe-left">✗</div>
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div class="card-face card-front">
+        <div class="card-label">Pergunta</div>
+        <div class="card-text" id="card-front-text"></div>
+        <div class="card-hint">Toque para revelar</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="card-label">Resposta</div>
+        <div class="card-text" id="card-back-text"></div>
+      </div>
+    </div>
+    <div class="swipe-right-ind" id="swipe-right">✓</div>
+  </div>
+  <div class="swipe-actions">
+    <div style="font-size:.78rem;color:var(--muted)" id="flip-hint">Toque no card para ver a resposta</div>
+    <div class="action-btns">
+      <button class="action-btn wrong" onclick="answerCard(false)">✗</button>
+      <button class="action-btn right" onclick="answerCard(true)">✓</button>
+    </div>
+    <div class="swipe-hint">← Deslize para errado &nbsp;|&nbsp; Deslize para certo →</div>
+  </div>
+  <div class="done-wrap" id="done-wrap" style="display:none">
+    <div class="done-emoji">🎉</div>
+    <h2>Sessão concluída!</h2>
+    <p>Continue assim e a aprovação vem!</p>
+    <div class="done-stats">
+      <div class="done-stat g"><div class="v" id="done-right">0</div><div class="l">Acertos</div></div>
+      <div class="done-stat r"><div class="v" id="done-wrong">0</div><div class="l">Erros</div></div>
+    </div>
+    <button class="btn btn-primary" onclick="exitStudy()">Voltar</button>
+  </div>
+</div>
+
+<!-- ══ STATS ══ -->
+<div id="screen-stats" class="screen">
+  <div class="back-header">
+    <div class="back-btn" onclick="showScreen('home')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    </div>
+    <h2>Estatísticas</h2>
+  </div>
+  <div class="stats-list" id="stats-list"></div>
+</div>
+
+<!-- ══ MODALS ══ -->
+<div class="modal-overlay" id="modal-folder" onclick="closeModalOutside(event,'modal-folder')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Nova Pasta</h3>
+    <div class="field"><label>Nome da pasta</label><input type="text" id="folder-name-input" placeholder="Ex: INSS 2025"></div>
+    <div class="field"><label>Emoji (opcional)</label><input type="text" id="folder-emoji-input" placeholder="📚" maxlength="4"></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal('modal-folder')">Cancelar</button>
+      <button class="btn btn-primary" onclick="createFolder()">Criar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-deck" onclick="closeModalOutside(event,'modal-deck')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Novo Deck</h3>
+    <div class="field"><label>Nome do deck</label><input type="text" id="deck-name-input" placeholder="Ex: Direito Constitucional"></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal('modal-deck')">Cancelar</button>
+      <button class="btn btn-primary" onclick="createDeck()">Criar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-card" onclick="closeModalOutside(event,'modal-card')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Novo Card</h3>
+    <div class="field"><label>Pergunta (frente)</label><textarea id="card-front-input" placeholder="O que é...?"></textarea></div>
+    <div class="field"><label>Resposta (verso)</label><textarea id="card-back-input" placeholder="É..."></textarea></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal('modal-card')">Cancelar</button>
+      <button class="btn btn-primary" onclick="createCard()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-import" onclick="closeModalOutside(event,'modal-import')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Importar Cards em Lote</h3>
+    <div class="auth-tabs" style="margin-bottom:14px">
+      <button class="auth-tab active" id="fmt-tab-pipe" onclick="switchImportFmt('pipe')">Manual |</button>
+      <button class="auth-tab" id="fmt-tab-quizlet" onclick="switchImportFmt('quizlet')">Quizlet</button>
+      <button class="auth-tab" id="fmt-tab-auto" onclick="switchImportFmt('auto')">Auto</button>
+    </div>
+    <p class="import-hint" id="import-hint-text">Cole no formato <code>Pergunta | Resposta</code>, um por linha.</p>
+    <div class="field"><textarea id="import-text" placeholder="Pergunta 1 | Resposta 1&#10;Pergunta 2 | Resposta 2" style="min-height:140px" oninput="previewImport()"></textarea></div>
+    <div id="import-preview" style="font-size:.78rem;margin-bottom:8px"></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal('modal-import')">Cancelar</button>
+      <button class="btn btn-primary" onclick="importCards()">Importar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-study-folder" onclick="closeModalOutside(event,'modal-study-folder')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Revisar por matéria</h3>
+    <p style="font-size:.84rem;color:var(--muted);margin-bottom:16px">Escolha uma pasta para revisar só os cards vencidos dela.</p>
+    <div id="study-folder-list" style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow-y:auto"></div>
+    <div style="margin-top:16px"><button class="btn btn-ghost" onclick="closeModal('modal-study-folder')">Cancelar</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-ai" onclick="closeModalOutside(event,'modal-ai')">
+  <div class="modal" style="max-height:92vh;overflow-y:auto">
+    <div class="modal-handle"></div>
+    <h3>✨ Gerar cards com IA</h3>
+    <p style="font-size:.84rem;color:var(--muted);margin-bottom:16px;line-height:1.5">Cole um texto (resumo, lei, edital, anotações) e a IA cria os flashcards.</p>
+    <div class="field">
+      <label>Chave da API Anthropic <a href="https://console.anthropic.com/keys" target="_blank" style="color:var(--accent);font-size:.75rem;text-decoration:none">→ obter</a></label>
+      <input type="password" id="ai-api-key" placeholder="sk-ant-..." oninput="saveApiKey()">
+      <div style="font-size:.72rem;color:var(--muted);margin-top:4px">Salva só neste dispositivo.</div>
+    </div>
+    <div class="field">
+      <label>Texto-base</label>
+      <textarea id="ai-source-text" style="min-height:120px;width:100%;padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.92rem;outline:none;resize:vertical" placeholder="Cole o conteúdo aqui..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:16px">
+      <div class="field" style="flex:1;margin-bottom:0">
+        <label>Qtd.</label>
+        <select id="ai-qty" style="width:100%;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none">
+          <option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option>
+        </select>
+      </div>
+      <div class="field" style="flex:2;margin-bottom:0">
+        <label>Estilo</label>
+        <select id="ai-style" style="width:100%;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none">
+          <option value="concurso">Concurso público</option>
+          <option value="conceitual">Conceitual</option>
+          <option value="lacuna">Preencher lacuna</option>
+        </select>
+      </div>
+    </div>
+    <div id="ai-preview-area" style="display:none">
+      <div style="font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;margin-bottom:8px;color:var(--accent)">Preview — selecione os que quer salvar:</div>
+      <div id="ai-cards-preview" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto"></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-ghost" style="flex:1;padding:10px;font-size:.82rem" onclick="selectAllAiCards(true)">Todos</button>
+        <button class="btn btn-ghost" style="flex:1;padding:10px;font-size:.82rem" onclick="selectAllAiCards(false)">Nenhum</button>
+      </div>
+    </div>
+    <div id="ai-status" style="font-size:.82rem;color:var(--muted);margin:8px 0;min-height:20px"></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal('modal-ai')">Cancelar</button>
+      <button class="btn btn-primary" id="ai-main-btn" onclick="handleAiBtn()" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff">✨ Gerar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  SUPABASE CONFIG
+//  → Substitua com suas credenciais do projeto
+// ══════════════════════════════════════════
+const SUPABASE_URL  = 'https://kaznrnanqhmxuxncbbxd.supabase.co';       // ex: https://xyzxyz.supabase.co
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imthem5ybmFucWhteHV4bmNiYnhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0NzA3NzYsImV4cCI6MjA5MDA0Njc3Nn0.tvOYGylgvUSMV1KiPHl7-IJQuh4aDuNabM_Mf3rnujU';  // ex: eyJhbGci...
+
+const supabaseReady = SUPABASE_URL !== 'COLE_SUA_URL_AQUI';
+const sb = supabaseReady
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
+  : null;
+
+// Fallback localStorage (modo demo quando Supabase não configurado)
+const LOCAL = {
+  get(k,d=null){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch{ return d; } },
+  set(k,v){ localStorage.setItem(k,JSON.stringify(v)); }
+};
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let currentUser   = null;
+let localData     = { folders:{}, cards:{} };
+let currentFolderId = null;
+let currentDeckId   = null;
+let studyQueue = [], studyIdx = 0, studyRight = 0, studyWrong = 0;
+let cardFlipped = false, studyMode = 'deck';
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+async function init(){
+  if(!supabaseReady){
+    document.getElementById('setup-notice').style.display='block';
+    const saved = LOCAL.get('flashmax_demo_data',{folders:{},cards:{}});
+    localData = saved;
+    currentUser = { id:'demo', name:'Demo', email:'demo@flashmax.app' };
+    enterApp();
+    return;
+  }
+
+  const { data:{ session } } = await sb.auth.getSession();
+  if(session){
+    currentUser = session.user;
+    await loadUserData();
+    enterApp();
+  } else {
+    showScreen('auth');
+  }
+}
+
+// ══════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════
+function switchAuthTab(tab){
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active', i===(tab==='login'?0:1)));
+  document.getElementById('auth-login').style.display   = tab==='login'?'':'none';
+  document.getElementById('auth-register').style.display = tab==='register'?'':'none';
+}
+
+function showAuthError(msg){ const e=document.getElementById('auth-error'); e.textContent=msg; e.style.display='block'; document.getElementById('auth-msg').style.display='none'; }
+function showAuthMsg(msg){ const e=document.getElementById('auth-msg'); e.textContent=msg; e.style.display='block'; document.getElementById('auth-error').style.display='none'; }
+
+async function loginGoogle(){
+  if(!sb){ showToast('Configure o Supabase primeiro'); return; }
+  const { error } = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: window.location.href } });
+  if(error) showAuthError(error.message);
+}
+
+async function loginEmail(){
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+  if(!email||!pass){ showAuthError('Preencha todos os campos'); return; }
+  if(!sb){ showToast('Configure o Supabase primeiro'); return; }
+  const { data, error } = await sb.auth.signInWithPassword({ email, password:pass });
+  if(error){ showAuthError(error.message); return; }
+  currentUser = data.user;
+  await loadUserData();
+  enterApp();
+}
+
+async function registerEmail(){
+  const name  = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pass  = document.getElementById('reg-pass').value;
+  if(!name||!email||!pass){ showAuthError('Preencha todos os campos'); return; }
+  if(pass.length<6){ showAuthError('Senha mínimo 6 caracteres'); return; }
+  if(!sb){ showToast('Configure o Supabase primeiro'); return; }
+  const { data, error } = await sb.auth.signUp({ email, password:pass, options:{ data:{ name } } });
+  if(error){ showAuthError(error.message); return; }
+  showAuthMsg('Conta criada! Verifique seu e-mail para confirmar.');
+}
+
+async function doLogout(){
+  if(!confirm('Sair da conta?')) return;
+  if(sb) await sb.auth.signOut();
+  currentUser = null; localData = { folders:{}, cards:{} };
+  showScreen('auth');
+}
+
+// ══════════════════════════════════════════
+//  DATA — Supabase OR localStorage fallback
+// ══════════════════════════════════════════
+async function loadUserData(){
+  if(!sb){ localData = LOCAL.get('flashmax_demo_data',{folders:{},cards:{}}); return; }
+  const uid = currentUser.id;
+  const [{ data:folders }, { data:cards }] = await Promise.all([
+    sb.from('folders').select('*').eq('user_id',uid),
+    sb.from('cards').select('*').eq('user_id',uid)
+  ]);
+  localData.folders = {};
+  (folders||[]).forEach(f=>{
+    localData.folders[f.id] = { ...f, decks:{} };
+  });
+  const { data:decks } = await sb.from('decks').select('*').eq('user_id',uid);
+  (decks||[]).forEach(d=>{
+    if(localData.folders[d.folder_id]) localData.folders[d.folder_id].decks[d.id] = d;
+  });
+  localData.cards = {};
+  (cards||[]).forEach(c=>{ localData.cards[c.id]=c; });
+}
+
+async function saveData(){
+  if(!sb){ LOCAL.set('flashmax_demo_data', localData); return; }
+  // data is saved per-operation via individual upserts
+}
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+function getFolders(){ return localData.folders||{}; }
+function getAllCards(deckId){ return Object.values(localData.cards||{}).filter(c=>c.deck_id===deckId||c.deckId===deckId); }
+function getAllDueCards(){ const now=Date.now(); return Object.values(localData.cards||{}).filter(c=>!c.next_review||new Date(c.next_review).getTime()<=now); }
+function getFolderCards(fid){ return Object.values(localData.cards||{}).filter(c=>c.folder_id===fid||c.folderId===fid); }
+
+// ══════════════════════════════════════════
+//  APP ENTRY
+// ══════════════════════════════════════════
+function enterApp(){
+  const name = currentUser.user_metadata?.name || currentUser.name || currentUser.email?.split('@')[0] || 'Aluno';
+  const avatar = currentUser.user_metadata?.avatar_url;
+  const av = document.getElementById('user-avatar');
+  if(avatar){ av.innerHTML=`<img src="${avatar}" alt="">`; }
+  else { av.textContent = name[0].toUpperCase(); }
+  document.getElementById('home-greeting-text').textContent = `Olá, ${name.split(' ')[0]}! 👋`;
+  renderHome();
+  showScreen('home');
+  if(sb) {
+    sb.auth.onAuthStateChange((_event, session) => {
+      if(!session) { currentUser=null; showScreen('auth'); }
+    });
+  }
+}
+
+// ══════════════════════════════════════════
+//  SCREENS
+// ══════════════════════════════════════════
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  if(name==='home') renderHome();
+  if(name==='stats') renderStats();
+}
+
+// ══════════════════════════════════════════
+//  HOME
+// ══════════════════════════════════════════
+function renderHome(){
+  const folders = getFolders();
+  const allCards = Object.values(localData.cards||{});
+  const now = Date.now();
+  const due  = allCards.filter(c=>!c.next_review||new Date(c.next_review).getTime()<=now);
+  const totalRight    = allCards.reduce((s,c)=>s+(c.total_right||0),0);
+  const totalAnswered = allCards.reduce((s,c)=>s+(c.total_right||0)+(c.total_wrong||0),0);
+  const pct = totalAnswered ? Math.round(totalRight/totalAnswered*100) : 0;
+
+  document.getElementById('stat-total').textContent  = allCards.length;
+  document.getElementById('stat-acertos').textContent = pct+'%';
+  document.getElementById('stat-due').textContent    = due.length;
+  document.getElementById('due-count-banner').textContent = due.length;
+
+  const grid = document.getElementById('folders-grid');
+  grid.innerHTML = '';
+  Object.entries(folders).forEach(([fid,f])=>{
+    const decks  = Object.values(f.decks||{});
+    const fCards = getFolderCards(fid);
+    const fDue   = fCards.filter(c=>!c.next_review||new Date(c.next_review).getTime()<=now).length;
+    const pctD   = fCards.length ? Math.round((fCards.length-fDue)/fCards.length*100) : 0;
+    const div = document.createElement('div');
+    div.className='folder-card';
+    div.innerHTML=`
+      <div class="folder-icon">${f.emoji||'📁'}</div>
+      <div class="folder-name">${f.name}</div>
+      <div class="folder-meta">${decks.length} deck${decks.length!==1?'s':''} · ${fCards.length} cards</div>
+      ${fDue?`<div style="font-size:.72rem;color:var(--accent);margin-top:4px">⏰ ${fDue} para revisar</div>`:''}
+      <div class="folder-bar" style="width:${pctD}%"></div>`;
+    div.onclick=()=>openFolder(fid);
+    grid.appendChild(div);
+  });
+  const add = document.createElement('div');
+  add.className='add-folder';
+  add.innerHTML='<span style="font-size:1.5rem">+</span><span>Nova pasta</span>';
+  add.onclick=()=>openModal('modal-folder');
+  grid.appendChild(add);
+}
+
+// ══════════════════════════════════════════
+//  FOLDERS
+// ══════════════════════════════════════════
+function openFolder(fid){
+  currentFolderId = fid;
+  const f = getFolders()[fid];
+  document.getElementById('folder-title').textContent = `${f.emoji||'📁'} ${f.name}`;
+  renderDeckList();
+  showScreen('folder');
+}
+
+function renderDeckList(){
+  const f = getFolders()[currentFolderId];
+  const list = document.getElementById('deck-list');
+  list.innerHTML='';
+  const now = Date.now();
+  Object.entries(f.decks||{}).forEach(([did,deck])=>{
+    const cards = getAllCards(did);
+    const due   = cards.filter(c=>!c.next_review||new Date(c.next_review).getTime()<=now).length;
+    const div = document.createElement('div');
+    div.className='deck-item';
+    div.innerHTML=`
+      <div class="deck-icon">🃏</div>
+      <div class="deck-info"><div class="deck-name">${deck.name}</div><div class="deck-meta">${cards.length} cards</div></div>
+      <div class="deck-due">${due?`${due} ⏰`:''}</div>`;
+    div.onclick=()=>openDeck(did);
+    list.appendChild(div);
+  });
+  if(!Object.keys(f.decks||{}).length){
+    list.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">Nenhum deck ainda. Crie um!</div>';
+  }
+}
+
+async function createFolder(){
+  const name  = document.getElementById('folder-name-input').value.trim();
+  const emoji = document.getElementById('folder-emoji-input').value.trim();
+  if(!name){ showToast('Digite um nome'); return; }
+  const id = 'f_'+Date.now();
+  const folder = { id, name, emoji:emoji||'📁', user_id:currentUser.id, decks:{} };
+  if(sb){
+    const { error } = await sb.from('folders').insert({ id, name, emoji:emoji||'📁', user_id:currentUser.id });
+    if(error){ showToast('Erro ao criar pasta'); return; }
+  }
+  localData.folders[id] = folder;
+  await saveData();
+  closeModal('modal-folder');
+  document.getElementById('folder-name-input').value='';
+  document.getElementById('folder-emoji-input').value='';
+  renderHome();
+  showToast('Pasta criada!');
+}
+
+// ══════════════════════════════════════════
+//  DECKS
+// ══════════════════════════════════════════
+function openDeck(did){
+  currentDeckId = did;
+  const deck = getFolders()[currentFolderId].decks[did];
+  document.getElementById('deck-title').textContent = deck.name;
+  document.getElementById('deck-back-btn').onclick = ()=>showScreen('folder');
+  renderCardList();
+  showScreen('deck');
+}
+
+function renderCardList(){
+  const cards = getAllCards(currentDeckId);
+  const list  = document.getElementById('card-list');
+  list.innerHTML='';
+  if(!cards.length){
+    list.innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--muted)">Nenhum card ainda.<br>Adicione ou importe!</div>';
+    return;
+  }
+  cards.forEach(c=>{
+    const tr = c.total_right||0, tw = c.total_wrong||0;
+    const pct = tr||tw ? Math.round(tr/(tr+tw)*100) : null;
+    const div = document.createElement('div');
+    div.className='deck-item'; div.style.cursor='default';
+    div.innerHTML=`
+      <div class="deck-icon" style="font-size:.8rem;color:var(--muted)">${c.reps||0}x</div>
+      <div class="deck-info"><div class="deck-name">${c.front}</div><div class="deck-meta">${c.back}</div></div>
+      <div style="font-size:.8rem;color:${pct===null?'var(--muted)':pct>=70?'var(--green)':'var(--red)'}">${pct===null?'Novo':pct+'%'}</div>`;
+    list.appendChild(div);
+  });
+}
+
+async function createDeck(){
+  const name = document.getElementById('deck-name-input').value.trim();
+  if(!name){ showToast('Digite um nome'); return; }
+  const did = 'd_'+Date.now();
+  const deck = { id:did, name, folder_id:currentFolderId, user_id:currentUser.id };
+  if(sb){
+    const { error } = await sb.from('decks').insert(deck);
+    if(error){ showToast('Erro ao criar deck'); return; }
+  }
+  localData.folders[currentFolderId].decks[did] = deck;
+  await saveData();
+  closeModal('modal-deck');
+  document.getElementById('deck-name-input').value='';
+  renderDeckList();
+  showToast('Deck criado!');
+}
+
+// ══════════════════════════════════════════
+//  CARDS
+// ══════════════════════════════════════════
+async function createCard(){
+  const front = document.getElementById('card-front-input').value.trim();
+  const back  = document.getElementById('card-back-input').value.trim();
+  if(!front||!back){ showToast('Preencha frente e verso'); return; }
+  await insertCard(front, back);
+  closeModal('modal-card');
+  document.getElementById('card-front-input').value='';
+  document.getElementById('card-back-input').value='';
+  renderCardList();
+  showToast('Card adicionado!');
+}
+
+async function insertCard(front, back){
+  const id = 'c_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  const card = { id, front, back, deck_id:currentDeckId, folder_id:currentFolderId, user_id:currentUser.id };
+  if(sb){
+    await sb.from('cards').insert(card);
+  }
+  localData.cards[id] = card;
+  await saveData();
+  return card;
+}
+
+// ══════════════════════════════════════════
+//  IMPORT
+// ══════════════════════════════════════════
+let importFmt = 'pipe';
+const IMPORT_HINTS = {
+  pipe:    'Formato: <code>Pergunta | Resposta</code> — um card por linha.',
+  quizlet: 'Exporte do Quizlet em txt (Tab entre frente/verso) e cole aqui.',
+  auto:    'Cole qualquer formato — detecta | ou Tab automaticamente.'
+};
+
+function switchImportFmt(fmt){
+  importFmt=fmt;
+  ['pipe','quizlet','auto'].forEach(f=>document.getElementById('fmt-tab-'+f).classList.toggle('active',f===fmt));
+  document.getElementById('import-hint-text').innerHTML=IMPORT_HINTS[fmt];
+  previewImport();
+}
+
+function parseImportText(raw,fmt){
+  const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
+  return lines.reduce((acc,line)=>{
+    let sep = fmt==='pipe'?'|' : fmt==='quizlet'?'\t' : line.includes('\t')?'\t' : line.includes('|')?'|' : null;
+    if(!sep) return acc;
+    const idx=line.indexOf(sep);
+    if(idx<1) return acc;
+    const front=line.slice(0,idx).trim(), back=line.slice(idx+sep.length).trim();
+    if(front&&back) acc.push({front,back});
+    return acc;
+  },[]);
+}
+
+function previewImport(){
+  const raw=document.getElementById('import-text').value;
+  const prev=document.getElementById('import-preview');
+  if(!raw.trim()){ prev.textContent=''; return; }
+  const cards=parseImportText(raw,importFmt);
+  prev.textContent = cards.length ? `✓ ${cards.length} card${cards.length!==1?'s':''} detectado${cards.length!==1?'s':''}` : '⚠ Nenhum card detectado';
+  prev.style.color = cards.length?'var(--green)':'var(--red)';
+}
+
+async function importCards(){
+  const raw=document.getElementById('import-text').value.trim();
+  if(!raw){ showToast('Cole o conteúdo primeiro'); return; }
+  const parsed=parseImportText(raw,importFmt);
+  if(!parsed.length){ showToast('Nenhum card detectado'); return; }
+  for(const {front,back} of parsed) await insertCard(front,back);
+  closeModal('modal-import');
+  document.getElementById('import-text').value='';
+  document.getElementById('import-preview').textContent='';
+  renderCardList();
+  showToast(`${parsed.length} card${parsed.length!==1?'s':''} importado${parsed.length!==1?'s':''}!`);
+}
+
+// ══════════════════════════════════════════
+//  SM-2 SCHEDULING
+// ══════════════════════════════════════════
+async function scheduleCard(card, correct){
+  const ease = card.ease||2.5, reps=(card.reps||0), interval=card.interval||1;
+  let newEase=ease, newReps=reps, newInterval=interval;
+  if(!correct){
+    newInterval=1; newReps=0; newEase=Math.max(1.3,ease-0.2);
+  } else {
+    newReps=reps+1;
+    newInterval = newReps===1?1 : newReps===2?3 : Math.round(interval*ease);
+    newEase=Math.min(4,ease+0.05);
+  }
+  const nextReview = new Date(Date.now()+newInterval*86400000).toISOString();
+  const updates = {
+    ease:newEase, interval:newInterval, reps:newReps,
+    last_review: new Date().toISOString(), next_review:nextReview,
+    total_right:(card.total_right||0)+(correct?1:0),
+    total_wrong:(card.total_wrong||0)+(correct?0:1)
+  };
+  if(sb) await sb.from('cards').update(updates).eq('id',card.id);
+  localData.cards[card.id] = {...card,...updates};
+  await saveData();
+}
+
+function buildQueue(cards){
+  const now=Date.now();
+  const due=cards.filter(c=>!c.next_review||new Date(c.next_review).getTime()<=now);
+  return due.sort((a,b)=>(a.ease||2.5)-(b.ease||2.5));
+}
+
+// ══════════════════════════════════════════
+//  STUDY
+// ══════════════════════════════════════════
+function startStudy(){
+  const q=buildQueue(getAllCards(currentDeckId));
+  if(!q.length){ showToast('Nenhum card para revisar agora! 🎉'); return; }
+  studyMode='deck';
+  beginStudy(q, getFolders()[currentFolderId].decks[currentDeckId].name);
+}
+
+function studyDueAll(){
+  const q=buildQueue(getAllDueCards());
+  if(!q.length){ showToast('Nenhum card para revisar! 🎉'); return; }
+  studyMode='all';
+  beginStudy(q,'Revisão do dia');
+}
+
+function openStudyByFolder(){
+  const now=Date.now();
+  const list=document.getElementById('study-folder-list');
+  list.innerHTML='';
+  Object.entries(getFolders()).forEach(([fid,f])=>{
+    const fCards=getFolderCards(fid);
+    const due=fCards.filter(c=>!c.next_review||new Date(c.next_review).getTime()<=now);
+    const div=document.createElement('div');
+    div.className='deck-item';
+    div.style.opacity=due.length?'1':'.45';
+    div.style.cursor=due.length?'pointer':'default';
+    div.innerHTML=`
+      <div class="deck-icon">${f.emoji||'📁'}</div>
+      <div class="deck-info"><div class="deck-name">${f.name}</div><div class="deck-meta">${fCards.length} cards totais</div></div>
+      <div class="deck-due">${due.length?`${due.length} ⏰`:'Em dia ✓'}</div>`;
+    if(due.length) div.onclick=()=>{ closeModal('modal-study-folder'); studyMode='folder'; beginStudy(buildQueue(due),`${f.emoji||'📁'} ${f.name}`); };
+    list.appendChild(div);
+  });
+  if(!list.children.length) list.innerHTML='<div style="padding:20px;text-align:center;color:var(--muted)">Nenhuma pasta criada.</div>';
+  openModal('modal-study-folder');
+}
+
+function beginStudy(queue,title){
+  studyQueue=[...queue]; studyIdx=0; studyRight=0; studyWrong=0; cardFlipped=false;
+  document.getElementById('study-title').textContent=title;
+  document.getElementById('done-wrap').style.display='none';
+  document.getElementById('card-arena').style.display='flex';
+  document.querySelector('.swipe-actions').style.display='flex';
+  showScreen('study');
+  loadStudyCard();
+  setupSwipe();
+}
+
+function loadStudyCard(){
+  if(studyIdx>=studyQueue.length){ showDone(); return; }
+  const card=studyQueue[studyIdx];
+  cardFlipped=false;
+  const fc=document.getElementById('flashcard');
+  fc.classList.remove('flipped'); fc.style.transform=''; fc.style.opacity='1';
+  document.getElementById('card-front-text').textContent=card.front;
+  document.getElementById('card-back-text').textContent=card.back;
+  document.getElementById('flip-hint').textContent='Toque no card para ver a resposta';
+  updateStudyProgress();
+}
+
+function flipCard(){
+  cardFlipped=!cardFlipped;
+  document.getElementById('flashcard').classList.toggle('flipped',cardFlipped);
+  if(cardFlipped) document.getElementById('flip-hint').textContent='Acertou ou errou?';
+}
+
+async function answerCard(correct){
+  if(!cardFlipped){ flipCard(); return; }
+  const card=studyQueue[studyIdx];
+  await scheduleCard(card, correct);
+  if(correct) studyRight++; else studyWrong++;
+  const fc=document.getElementById('flashcard');
+  fc.style.transition='transform .3s ease, opacity .3s ease';
+  fc.style.transform=correct?'translateX(120%) rotate(10deg)':'translateX(-120%) rotate(-10deg)';
+  fc.style.opacity='0';
+  setTimeout(()=>{ studyIdx++; loadStudyCard(); fc.style.transition=''; },320);
+}
+
+function updateStudyProgress(){
+  const total=studyQueue.length, done=studyIdx;
+  const pct=total?Math.round(done/total*100):0;
+  const accPct=done?Math.round(studyRight/done*100):0;
+  document.getElementById('study-progress-fill').style.width=pct+'%';
+  document.getElementById('study-counter').textContent=`${done}/${total}`;
+  document.getElementById('study-prog-label').textContent=`${done} de ${total}`;
+  document.getElementById('study-acc-label').textContent=done?`${accPct}% acerto`:'';
+}
+
+function showDone(){
+  document.getElementById('card-arena').style.display='none';
+  document.querySelector('.swipe-actions').style.display='none';
+  document.getElementById('done-right').textContent=studyRight;
+  document.getElementById('done-wrong').textContent=studyWrong;
+  document.getElementById('done-wrap').style.display='flex';
+}
+
+function exitStudy(){ showScreen(studyMode==='deck'?'deck':'home'); }
+
+// ══════════════════════════════════════════
+//  SWIPE
+// ══════════════════════════════════════════
+function setupSwipe(){
+  const fc=document.getElementById('flashcard');
+  let startX=0, isDrag=false;
+  const onStart=x=>{ startX=x; isDrag=true; fc.classList.add('dragging'); };
+  const onMove=x=>{ if(!isDrag) return; const dx=x-startX; fc.style.transform=`translateX(${dx}px) rotate(${dx*.04}deg)`; document.getElementById('swipe-left').style.opacity=dx<-30?Math.min(1,(-dx-30)/60):0; document.getElementById('swipe-right').style.opacity=dx>30?Math.min(1,(dx-30)/60):0; };
+  const onEnd=x=>{ if(!isDrag) return; isDrag=false; fc.classList.remove('dragging'); const dx=x-startX; document.getElementById('swipe-left').style.opacity=0; document.getElementById('swipe-right').style.opacity=0; if(Math.abs(dx)>80){ answerCard(dx>0); } else { fc.style.transition='transform .3s'; fc.style.transform=''; setTimeout(()=>fc.style.transition='',300); } };
+  fc.addEventListener('mousedown',e=>onStart(e.clientX));
+  window.addEventListener('mousemove',e=>{ if(isDrag) onMove(e.clientX); });
+  window.addEventListener('mouseup',e=>onEnd(e.clientX));
+  fc.addEventListener('touchstart',e=>onStart(e.touches[0].clientX),{passive:true});
+  fc.addEventListener('touchmove',e=>onMove(e.touches[0].clientX),{passive:true});
+  fc.addEventListener('touchend',e=>onEnd(e.changedTouches[0].clientX));
+}
+
+// ══════════════════════════════════════════
+//  STATS
+// ══════════════════════════════════════════
+function renderStats(){
+  const list=document.getElementById('stats-list');
+  list.innerHTML='';
+  const now=Date.now();
+  Object.entries(getFolders()).forEach(([fid,f])=>{
+    Object.entries(f.decks||{}).forEach(([did,deck])=>{
+      const cards=getAllCards(did);
+      if(!cards.length) return;
+      const tr=cards.reduce((s,c)=>s+(c.total_right||0),0);
+      const ta=cards.reduce((s,c)=>s+(c.total_right||0)+(c.total_wrong||0),0);
+      const pct=ta?Math.round(tr/ta*100):0;
+      const due=cards.filter(c=>!c.next_review||new Date(c.next_review).getTime()<=now).length;
+      const div=document.createElement('div');
+      div.className='stat-row';
+      div.innerHTML=`
+        <div class="s-name">${deck.name}</div>
+        <div class="s-sub">${f.emoji||'📁'} ${f.name} · ${cards.length} cards · ${due} p/ revisar</div>
+        <div class="mini-bar-wrap"><div class="mini-bar"><div class="mini-bar-fill" style="width:${pct}%"></div></div><div class="mini-bar-pct">${pct}%</div></div>`;
+      list.appendChild(div);
+    });
+  });
+  if(!list.children.length) list.innerHTML='<div style="padding:40px;text-align:center;color:var(--muted)">Sem dados ainda.</div>';
+}
+
+// ══════════════════════════════════════════
+//  AI GENERATION
+// ══════════════════════════════════════════
+let aiGeneratedCards=[], aiMode='generate';
+
+function saveApiKey(){ const k=document.getElementById('ai-api-key').value.trim(); if(k) localStorage.setItem('flashmax_apikey',k); }
+
+function openAiModal(){
+  document.getElementById('ai-api-key').value=localStorage.getItem('flashmax_apikey')||'';
+  document.getElementById('ai-source-text').value='';
+  document.getElementById('ai-status').textContent='';
+  document.getElementById('ai-preview-area').style.display='none';
+  aiGeneratedCards=[]; aiMode='generate';
+  document.getElementById('ai-main-btn').textContent='✨ Gerar';
+  openModal('modal-ai');
+}
+
+function handleAiBtn(){ if(aiMode==='save') saveAiCards(); else generateAiCards(); }
+
+async function generateAiCards(){
+  const apiKey=document.getElementById('ai-api-key').value.trim();
+  const text=document.getElementById('ai-source-text').value.trim();
+  const qty=document.getElementById('ai-qty').value;
+  const style=document.getElementById('ai-style').value;
+  if(!apiKey){ showToast('Insira sua chave da API Anthropic'); return; }
+  if(text.length<30){ showToast('Cole um texto com pelo menos 30 caracteres'); return; }
+  const btn=document.getElementById('ai-main-btn'), status=document.getElementById('ai-status');
+  btn.disabled=true; btn.textContent='⏳ Gerando...';
+  status.textContent='Consultando a IA...'; status.style.color='var(--muted)';
+  const styles={
+    concurso:'Crie perguntas no estilo concurso público brasileiro: objetivas, técnicas, focadas em definições e distinções.',
+    conceitual:'Crie perguntas que testem compreensão profunda: "o que é", "como funciona", "qual a diferença".',
+    lacuna:'Crie frases com lacuna: frente=frase com ___, verso=palavra/expressão que completa.'
+  };
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:2000,
+        system:`Você é especialista em flashcards para estudo. ${styles[style]}\nResponda SOMENTE com array JSON válido: [{"front":"...","back":"..."},...]\nSem texto extra, sem markdown, sem backticks.`,
+        messages:[{role:'user',content:`Crie exatamente ${qty} flashcards com base no texto:\n\n${text}`}]
+      })
+    });
+    if(!res.ok){ const e=await res.json().catch(()=>{}); throw new Error(e?.error?.message||`Erro ${res.status}`); }
+    const data=await res.json();
+    const raw=data.content?.find(b=>b.type==='text')?.text||'';
+    const parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    if(!Array.isArray(parsed)||!parsed.length) throw new Error('Resposta inesperada');
+    aiGeneratedCards=parsed.map((c,i)=>({...c,selected:true,_id:i}));
+    renderAiPreview();
+    status.textContent=`✓ ${parsed.length} cards gerados!`; status.style.color='var(--green)';
+    aiMode='save'; btn.textContent='💾 Salvar selecionados'; btn.disabled=false;
+  } catch(e){
+    status.textContent='✗ '+e.message; status.style.color='var(--red)';
+    btn.textContent='✨ Gerar'; btn.disabled=false;
+  }
+}
+
+function renderAiPreview(){
+  document.getElementById('ai-preview-area').style.display='block';
+  const container=document.getElementById('ai-cards-preview');
+  container.innerHTML='';
+  aiGeneratedCards.forEach((c,i)=>{
+    const div=document.createElement('div');
+    div.style.cssText=`background:var(--surface2);border:1px solid ${c.selected?'var(--accent)':'var(--border)'};border-radius:10px;padding:12px 14px;cursor:pointer`;
+    div.innerHTML=`<div style="display:flex;gap:10px"><div style="font-size:1.1rem">${c.selected?'☑':'☐'}</div><div><div style="font-family:'Syne',sans-serif;font-size:.88rem;font-weight:700">${c.front}</div><div style="font-size:.8rem;color:var(--muted);margin-top:4px">${c.back}</div></div></div>`;
+    div.onclick=()=>{ aiGeneratedCards[i].selected=!aiGeneratedCards[i].selected; renderAiPreview(); };
+    container.appendChild(div);
+  });
+}
+
+function selectAllAiCards(val){ aiGeneratedCards.forEach(c=>c.selected=val); renderAiPreview(); }
+
+async function saveAiCards(){
+  const toSave=aiGeneratedCards.filter(c=>c.selected);
+  if(!toSave.length){ showToast('Selecione pelo menos 1 card'); return; }
+  for(const {front,back} of toSave) await insertCard(front,back);
+  closeModal('modal-ai'); renderCardList();
+  showToast(`${toSave.length} card${toSave.length!==1?'s':''} salvo${toSave.length!==1?'s':''}! ✨`);
+}
+
+// ══════════════════════════════════════════
+//  MODALS / TOAST
+// ══════════════════════════════════════════
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function closeModalOutside(e,id){ if(e.target===document.getElementById(id)) closeModal(id); }
+
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ── START ──
+init();
+</script>
+</body>
+</html>

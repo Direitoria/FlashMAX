@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="70%">
+      <stop offset="0%" stop-color="#1e1a00"/>
+      <stop offset="100%" stop-color="#0d0d0f"/>
+    </radialGradient>
+    <linearGradient id="card1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a2a35"/>
+      <stop offset="100%" stop-color="#1e1e24"/>
+    </linearGradient>
+    <linearGradient id="card2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5c842"/>
+      <stop offset="100%" stop-color="#e8a800"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- Ambient glow -->
+  <ellipse cx="180" cy="150" rx="140" ry="100" fill="#f5c842" opacity="0.06"/>
+
+  <!-- Back card (shadow card) -->
+  <g transform="rotate(-8, 256, 280)" filter="url(#shadow)">
+    <rect x="108" y="165" width="296" height="200" rx="20" fill="url(#card1)" opacity="0.7"/>
+  </g>
+
+  <!-- Middle card -->
+  <g transform="rotate(4, 256, 280)">
+    <rect x="108" y="155" width="296" height="200" rx="20" fill="#16161a" stroke="#2a2a35" stroke-width="1.5"/>
+    <rect x="130" y="195" width="120" height="10" rx="5" fill="#2a2a35"/>
+    <rect x="130" y="215" width="80" height="10" rx="5" fill="#2a2a35"/>
+    <rect x="130" y="235" width="100" height="10" rx="5" fill="#2a2a35"/>
+    <rect x="130" y="290" width="252" height="2" rx="1" fill="#2a2a35"/>
+    <rect x="130" y="305" width="180" height="8" rx="4" fill="#2a2a35"/>
+    <rect x="130" y="320" width="140" height="8" rx="4" fill="#2a2a35"/>
+  </g>
+
+  <!-- Front card (yellow) -->
+  <g filter="url(#shadow)">
+    <rect x="90" y="138" width="296" height="200" rx="20" fill="url(#card2)"/>
+    <!-- Card inner content -->
+    <rect x="118" y="170" width="60" height="8" rx="4" fill="#000" opacity="0.2"/>
+    <!-- Big question mark -->
+    <text x="238" y="265" font-family="Georgia, serif" font-size="90" font-weight="700" fill="#000" opacity="0.15" text-anchor="middle">?</text>
+    <!-- Lines suggesting text -->
+    <rect x="118" y="200" width="180" height="12" rx="6" fill="#000" opacity="0.18"/>
+    <rect x="118" y="222" width="130" height="10" rx="5" fill="#000" opacity="0.13"/>
+    <!-- Bottom hint -->
+    <rect x="118" y="295" width="240" height="2" rx="1" fill="#000" opacity="0.15"/>
+    <rect x="118" y="308" width="160" height="8" rx="4" fill="#000" opacity="0.12"/>
+  </g>
+
+  <!-- Lightning bolt accent (top right of front card) -->
+  <g filter="url(#glow)" transform="translate(320, 148)">
+    <polygon points="30,0 14,28 24,28 10,56 38,22 26,22" fill="#0d0d0f" opacity="0.9"/>
+  </g>
+
+  <!-- Top label: FlashMAX -->
+  <text x="256" y="105" font-family="Georgia, 'Times New Roman', serif" font-size="52" font-weight="700" fill="#f5c842" text-anchor="middle" letter-spacing="-2" opacity="0.95">Flash<tspan fill="#ffffff" opacity="0.9">MAX</tspan></text>
+
+  <!-- Bottom swipe indicators -->
+  <g opacity="0.7">
+    <!-- Left arrow (wrong) -->
+    <circle cx="148" cy="410" r="26" fill="#ff4757" opacity="0.15"/>
+    <text x="148" y="420" font-size="24" text-anchor="middle" fill="#ff4757">✗</text>
+    <!-- Right arrow (correct) -->
+    <circle cx="364" cy="410" r="26" fill="#3ddc84" opacity="0.15"/>
+    <text x="364" y="420" font-size="24" text-anchor="middle" fill="#3ddc84">✓</text>
+    <!-- Center dots -->
+    <circle cx="236" cy="412" r="4" fill="#f5c842" opacity="0.5"/>
+    <circle cx="256" cy="412" r="4" fill="#f5c842" opacity="0.8"/>
+    <circle cx="276" cy="412" r="4" fill="#f5c842" opacity="0.5"/>
+  </g>
+</svg>
